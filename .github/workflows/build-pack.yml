@@ -1,0 +1,58 @@
+name: Build Red Circle Crosshair
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Pillow
+        run: pip install pillow
+
+      - name: Generate mathematically centered red circle crosshair
+        run: |
+          python -c "
+          from PIL import Image, ImageDraw
+          import os
+
+          size = 64
+          img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+          draw = ImageDraw.Draw(img)
+
+          red = (255, 20, 20, 255)
+
+          draw.ellipse([6, 6, 57, 57], outline=red, width=2)
+
+          draw.rectangle([31, 2, 32, 5], fill=red)
+          draw.rectangle([31, 58, 32, 61], fill=red)
+          draw.rectangle([2, 31, 5, 32], fill=red)
+          draw.rectangle([58, 31, 61, 32], fill=red)
+
+          draw.rectangle([31, 31, 32, 32], fill=red)
+
+          os.makedirs('pack_build/assets/minecraft/textures/gui/sprites/hud', exist_ok=True)
+          img.save('pack_build/assets/minecraft/textures/gui/sprites/hud/crosshair.png')
+          "
+          cp pack.mcmeta pack_build/
+
+      - name: Zip Texture Pack
+        run: |
+          cd pack_build
+          zip -r ../RedCircleCrosshair.zip .
+
+      - name: Upload Texture Pack Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RedCircleCrosshair-Pack
+          path: RedCircleCrosshair.zip
